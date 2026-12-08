@@ -39,6 +39,14 @@ RIGHT = (1, 0)
 
 
 def place_goodie(snake):
+    """Choose a random unoccupied grid cell for the mouse, or None if full.
+
+    Args:
+        snake: Sequence of occupied ``(x, y)`` grid coordinates.
+
+    Returns:
+        An available ``(x, y)`` coordinate, or ``None`` if no cell is free.
+    """
     available_cells = [
         (x, y)
         for x in range(GRID_WIDTH)
@@ -49,6 +57,12 @@ def place_goodie(snake):
 
 
 def new_game():
+    """Create the initial playing state with a one-segment snake.
+
+    Returns:
+        A game-state dictionary with a centered snake, rightward direction, and
+        a randomly placed mouse collectible.
+    """
     snake = [(GRID_WIDTH // 2, GRID_HEIGHT // 2)]
     return {
         "snake": snake,
@@ -60,12 +74,24 @@ def new_game():
 
 
 def change_direction(game, direction):
+    """Buffer a direction change unless it would reverse the current heading.
+
+    Args:
+        game: Mutable game-state dictionary to update.
+        direction: Requested ``(dx, dy)`` unit direction.
+    """
     current = game["direction"]
     if (direction[0] + current[0], direction[1] + current[1]) != (0, 0):
         game["next_direction"] = direction
 
 
 def move_snake(game):
+    """Advance the snake by one cell and update collision or eating state.
+
+    Mutates ``game`` in place. Wall or body collisions set the state to ``lost``;
+    eating grows the snake, replaces the mouse, or sets the state to ``won`` at
+    ``WIN_POINTS``. A normal move removes the tail segment.
+    """
     snake = game["snake"]
     game["direction"] = game["next_direction"]
     head_x, head_y = snake[0]
@@ -95,6 +121,15 @@ def move_snake(game):
 
 
 def cell_rect(position, inset=0):
+    """Convert a grid coordinate into its pixel rectangle on the board.
+
+    Args:
+        position: Grid ``(x, y)`` coordinate.
+        inset: Optional number of pixels to shrink the rectangle on each side.
+
+    Returns:
+        A Pygame rectangle in screen coordinates.
+    """
     x, y = position
     return pygame.Rect(
         BOARD_X + x * CELL_SIZE + inset,
@@ -105,11 +140,27 @@ def cell_rect(position, inset=0):
 
 
 def draw_centered_text(screen, font, text, color, y):
+    """Render text and blit it centered horizontally at the given y position.
+
+    Args:
+        screen: Destination Pygame surface.
+        font: Pygame font used to render the text.
+        text: Text string to draw.
+        color: Text color accepted by Pygame.
+        y: Vertical screen coordinate of the text center.
+    """
     surface = font.render(text, True, color)
     screen.blit(surface, surface.get_rect(center=(SCREEN_WIDTH // 2, y)))
 
 
 def draw_chakra(screen, center, radius):
+    """Draw the outlined 24-spoke Chakra emblem.
+
+    Args:
+        screen: Destination Pygame surface.
+        center: Pixel ``(x, y)`` center of the emblem.
+        radius: Outer radius in pixels.
+    """
     pygame.draw.circle(screen, CHAKRA_BLUE, center, radius, 1)
     pygame.draw.circle(screen, CHAKRA_BLUE, center, max(1, radius // 5), 1)
     for spoke in range(24):
@@ -126,6 +177,11 @@ def draw_chakra(screen, center, radius):
 
 
 def draw_board(screen):
+    """Draw the rounded playfield, grid lines, and green border.
+
+    Args:
+        screen: Destination Pygame surface.
+    """
     board_rect = pygame.Rect(BOARD_X, BOARD_Y, BOARD_WIDTH, BOARD_HEIGHT)
     pygame.draw.rect(screen, BOARD_COLOR, board_rect, border_radius=12)
     for x in range(GRID_WIDTH + 1):
@@ -138,6 +194,13 @@ def draw_board(screen):
 
 
 def draw_snake(screen, snake, direction):
+    """Draw the snake's segments, directional eyes, and forked tongue.
+
+    Args:
+        screen: Destination Pygame surface.
+        snake: Ordered sequence of grid coordinates, with the head first.
+        direction: Current ``(dx, dy)`` heading used to orient the face.
+    """
     for index in range(len(snake) - 1, -1, -1):
         position = snake[index]
         segment = cell_rect(position, 2)
@@ -185,6 +248,12 @@ def draw_snake(screen, snake, direction):
 
 
 def draw_goodie(screen, position):
+    """Draw the mouse collectible at its grid position.
+
+    Args:
+        screen: Destination Pygame surface.
+        position: Grid ``(x, y)`` coordinate of the mouse.
+    """
     center_x, center_y = cell_rect(position).center
     fur = (220, 215, 203)
     outline = (103, 91, 79)
@@ -239,6 +308,14 @@ def draw_goodie(screen, position):
 
 
 def draw_game(screen, fonts, game):
+    """Render the HUD, board, game entities, and any terminal-state overlay.
+
+    Args:
+        screen: Destination Pygame display surface.
+        fonts: Mapping with ``brand``, ``body``, ``small``, and ``title`` fonts.
+        game: Current game-state dictionary returned by ``new_game`` or updated
+            by ``move_snake``.
+    """
     screen.fill(BACKGROUND)
     pygame.draw.rect(screen, SAFFRON, (0, 0, SCREEN_WIDTH // 3, 5))
     pygame.draw.rect(screen, IVORY, (SCREEN_WIDTH // 3, 0, SCREEN_WIDTH // 3, 5))
@@ -278,6 +355,12 @@ def draw_game(screen, fonts, game):
 
 
 def main():
+    """Initialize Pygame and run the event, movement, and rendering loop.
+
+    The window runs at up to 60 frames per second while snake movement is
+    stepped at ``MOVE_INTERVAL`` milliseconds. Closing the window exits and
+    shuts Pygame down.
+    """
     pygame.init()
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption("Snake")
